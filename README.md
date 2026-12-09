@@ -1,5 +1,7 @@
 # iPad 電量監控站
 
+> **內新國小版**：網站改放在 Cloudflare Pages，並用 Cloudflare Access 限定登入才看得到，設定方式見 [CLOUDFLARE設定.md](CLOUDFLARE設定.md)。下面是原作者阿凱老師的說明（部署到 GitHub Pages 的部分已不適用）。
+
 每 30 分鐘自動從 Jamf Pro 讀取全校 iPad 電量，找出可能「充電線沒插好或壞掉」的平板。不用每天登入 Jamf，打開網頁就知道今天要去檢查哪幾台。
 
 - 石門國小的正式網站：https://cagoooo.github.io/ipad-battery-monitor/

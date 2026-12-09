@@ -16,9 +16,7 @@ on:
     paths: ["site/**", "scripts/**", "config.json", ".github/workflows/monitor.yml"]
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: write   # 只用在「保持排程不被停用」的提交
 
 concurrency:
   group: pages
@@ -28,27 +26,50 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
-      # 自動算出「你的帳號.github.io/你的專案名稱/」，別校複製後不用改
+      # 網站放在 Cloudflare Pages，前面有 Cloudflare Access：只有允許的帳號登入後才看得到
       - name: 算出監控站網址
+        env:
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
         run: |
-          owner="${GITHUB_REPOSITORY_OWNER,,}"
-          echo "SITE_URL=https://${owner}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+          if [ -z "$CF_PAGES_PROJECT" ]; then
+            echo '尚未設定 Variables 的 CF_PAGES_PROJECT（Cloudflare Pages 專案名稱），停止。' >&2
+            exit 1
+          fi
+          echo "CF_PAGES_PROJECT=$CF_PAGES_PROJECT" >> "$GITHUB_ENV"
+          echo "SITE_URL=https://${CF_PAGES_PROJECT}.pages.dev/" >> "$GITHUB_ENV"
+
+      # 安全閘門：網站（含每次部署產生的 xxxx.專案.pages.dev 網址）沒登入時必須被 Access 擋下來，
+      # 否則一律停止，不抓資料、也不發布，避免校內資料公開。
+      - name: 確認網站已上鎖（沒登入要被擋）
+        run: |
+          check() {
+            out=$(curl -s -o /dev/null --max-time 30 -w '%{http_code} %{redirect_url}' "$1") || out="000"
+            code=${out%% *}; loc=${out#* }
+            case "$code" in
+              301|302|303|307) case "$loc" in *cloudflareaccess.com*) echo "已上鎖：$1"; return 0;; esac;;
+              401|403) echo "已上鎖：$1"; return 0;;
+            esac
+            echo "::error::網站沒有上鎖（$1 回應 $code），停止發布。請先在 Cloudflare Zero Trust 設定 Access，涵蓋 ${CF_PAGES_PROJECT}.pages.dev 和 *.${CF_PAGES_PROJECT}.pages.dev。" >&2
+            return 1
+          }
+          check "${SITE_URL}data.json"
+          check "https://lock-check-${GITHUB_RUN_ID}.${CF_PAGES_PROJECT}.pages.dev/data.json"
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # 上一輪資料只放在上鎖的網站裡，GitHub 這邊不留；用 Access 的「服務權杖」讀取
       - name: 取回上一次的資料（用來累積電量紀錄）
         env:
           INITIALIZE_HISTORY: ${{ inputs.initialize_history }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
-          status=$(curl -sSL --retry 3 --retry-delay 3 --max-time 30 -w '%{http_code}' "${SITE_URL}data.json?t=$(date +%s)" -o prev.json) || {
+          status=$(curl -sS --retry 3 --retry-delay 3 --max-time 30 -w '%{http_code}'             -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}"             "${SITE_URL}data.json?t=$(date +%s)" -o prev.json) || {
             echo '無法下載上一輪資料，停止更新以保護歷史紀錄。' >&2
             exit 1
           }
@@ -84,22 +105,16 @@ jobs:
             git push
           fi
 
-      - name: 分享卡片網址換成這個專案的網址（別校套用時 LINE、Facebook 預覽圖才抓得到）
-        run: sed -i "s#https://cagoooo.github.io/ipad-battery-monitor/#${SITE_URL}#g" site/index.html
+      - name: 網頁裡的網址換成這個監控站的網址
+        run: sed -i "s#https://appleqqp.github.io/ipad-battery-monitor/#${SITE_URL}#g" site/index.html
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      # GitHub 偶爾剛收下網頁包裹、自己卻還查不到（Found 0 artifact），先等一下再發布，失敗就再試一次
-      - name: 等 GitHub 登記好網頁包裹
-        run: sleep 8
-      - id: deploy
-        uses: actions/deploy-pages@v4
-        continue-on-error: true
-      - name: 發布失敗時等 30 秒再試
-        if: steps.deploy.outcome == 'failure'
-        run: sleep 30
-      - id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+      - name: 發布到 Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for i in 1 2; do
+            npx --yes wrangler@4 pages deploy site --project-name "$CF_PAGES_PROJECT" --branch main --commit-dirty=true && exit 0
+            echo '發布失敗，30 秒後再試一次'; sleep 30
+          done
+          exit 1
