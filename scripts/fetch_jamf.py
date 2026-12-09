@@ -35,7 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_config(path=None):
     """讀 config.json（學校名稱、分車、門檻），並設定下面會用到的全域值。"""
-    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER
+    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER, PRIVACY, NAME_OK
     CFG = json.load(open(path or os.path.join(ROOT, "config.json"), encoding="utf-8"))
     th = CFG.get("thresholds", {})
     LOW = th.get("low", 50)                  # 低於這個百分比 → 需要追蹤
@@ -50,7 +50,16 @@ def load_config(path=None):
     # 依 Jamf 使用者名稱（或裝置名稱）裡的代號分車
     CARTS = [(c["prefix"].upper(), c["label"], c.get("kind", "student")) for c in CFG.get("carts", [])]
     OTHER = CFG.get("otherLabel", "其他")
+    # 公開資料的隱私設定：預設不輸出 Jamf 網址與使用者欄位，名稱不符合編號格式就遮罩
+    PRIVACY = {"publishJamfUrl": False, "publishUser": False,
+               "allowedNamePattern": r"^[A-Za-z0-9][A-Za-z0-9_-]*$", **CFG.get("privacy", {})}
+    NAME_OK = re.compile(PRIVACY["allowedNamePattern"])
     return CFG
+
+
+def public_name(name, did):
+    """裝置名稱只在符合編號格式時才輸出；含中文、括號（可能是班級座號）、空白等一律遮罩。"""
+    return name if NAME_OK.fullmatch(name or "") else f"未公開名稱#{did}"
 
 
 def log(*a):
@@ -246,11 +255,13 @@ def build(devs, prev, now):
             trend = hist[-1][1] - hist[-2][1]
 
         out.append({
-            "id": did, "name": name, "user": user, "cart": cart, "cartLabel": cart_label,
+            "id": did, "name": public_name(name, did), "cart": cart, "cartLabel": cart_label,
             "kind": kind, "slot": slot, "model": h.get("model") or "", "battery": bat,
             "reportedAt": iso(rep), "contactAt": iso(contact), "trend": trend,
             "flags": flags, "nightOf": night_of, "history": hist,
         })
+        if PRIVACY["publishUser"]:
+            out[-1]["user"] = user
     return out
 
 
@@ -383,7 +394,9 @@ def main():
                        "nightStart": "%02d:%02d" % NIGHT_START, "nightEnd": "%02d:%02d" % NIGHT_END},
         "carts": [label for _, label, _ in CARTS] + [OTHER],
         # 詳情窗「到 Jamf 排查」按鈕用：只放主機網址（登入仍需網管自己輸入帳密），不放任何帳密
-        "jamfUrl": (CFG.get("jamfConsoleUrl") or os.environ.get("JAMF_URL") or "").rstrip("/"),
+        # 預設不公開 Jamf 網址（config.json 的 privacy.publishJamfUrl 設 true 才輸出）
+        "jamfUrl": (CFG.get("jamfConsoleUrl") or os.environ.get("JAMF_URL") or "").rstrip("/")
+                   if PRIVACY["publishJamfUrl"] else "",
         "summary": summarize(devices),
         "devices": devices,
         "alerted": notify(devices, prev, now),
@@ -392,6 +405,9 @@ def main():
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    masked = sum(1 for d in devices if d["name"].startswith("未公開名稱#"))
+    if masked:
+        log(f"有 {masked} 台的名稱不符合編號格式，已遮罩（可在 Jamf 改名，或調整 config.json 的 privacy.allowedNamePattern）")
     log("完成：", json.dumps(data["summary"], ensure_ascii=False))
 
 

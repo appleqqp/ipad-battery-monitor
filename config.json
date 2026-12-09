@@ -21,5 +21,11 @@
   "carts": [
     { "prefix": "STU3", "label": "3 年級車（範例，請依實際分車修改）", "kind": "student" }
   ],
-  "otherLabel": "其他"
+  "otherLabel": "其他",
+  "_privacy說明": "網站公開時的保護。publishJamfUrl／publishUser 預設 false：不輸出 Jamf 網址與 Jamf 使用者欄位（詳情窗的「到 Jamf 排查」按鈕會隱藏）。allowedNamePattern：裝置名稱要完全符合這個格式才顯示，否則顯示成「未公開名稱#編號」；預設只允許英數字、- 和 _，中文、括號（可能是班級座號）、空白都會被遮罩。",
+  "privacy": {
+    "publishJamfUrl": false,
+    "publishUser": false,
+    "allowedNamePattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+  }
 }
