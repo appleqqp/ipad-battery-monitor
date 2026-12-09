@@ -35,7 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_config(path=None):
     """讀 config.json（學校名稱、分車、門檻），並設定下面會用到的全域值。"""
-    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER, PRIVACY, NAME_OK
+    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER, PRIVACY, NAME_OK, TEACHER_USER_PREFIX
     CFG = json.load(open(path or os.path.join(ROOT, "config.json"), encoding="utf-8"))
     th = CFG.get("thresholds", {})
     LOW = th.get("low", 50)                  # 低於這個百分比 → 需要追蹤
@@ -50,6 +50,7 @@ def load_config(path=None):
     # 依 Jamf 使用者名稱（或裝置名稱）裡的代號分車
     CARTS = [(c["prefix"].upper(), c["label"], c.get("kind", "student")) for c in CFG.get("carts", [])]
     OTHER = CFG.get("otherLabel", "其他")
+    TEACHER_USER_PREFIX = (CFG.get("teacherUserPrefix") or "").upper()
     # 公開資料的隱私設定：預設不輸出 Jamf 網址與使用者欄位，名稱不符合編號格式就遮罩
     PRIVACY = {"publishJamfUrl": False, "publishUser": False,
                "allowedNamePattern": r"^[A-Za-z0-9][A-Za-z0-9_-]*$", **CFG.get("privacy", {})}
@@ -149,12 +150,25 @@ def iso(t):
 
 
 def classify(username: str, name: str):
+    """依 Jamf 使用者名稱（優先）或裝置名稱裡的代號分車。
+
+    代號要在開頭或前面是 - _，後面接 - _、數字或結尾，例如 STU3-12、NHPS-E2-05、NHPS-H01、iPad001-109wr。
+    比較長的代號先比對（E2 先於 E）。格號是拿掉代號後名稱裡最後一段數字。
+    使用者名稱以 config.json 的 teacherUserPrefix（例：TEA-）開頭的，當成老師機。
+    """
+    teacher_by_user = TEACHER_USER_PREFIX and (username or "").upper().startswith(TEACHER_USER_PREFIX)
     for key in (username, name):
         key = (key or "").upper()
-        for prefix, label, kind in CARTS:
-            if re.search(rf"(^|[-_]){re.escape(prefix)}[-_]", key):
-                m = re.search(r"-(\d+)\s*$", key)
-                return prefix, label, kind, (int(m.group(1)) if m else None)
+        for prefix, label, kind in sorted(CARTS, key=lambda c: -len(c[0])):
+            # 代號以數字結尾（E2）時後面不能再接數字，免得 E29 被當成 E2 車
+            after = r"(?=[-_]|$)" if prefix[-1:].isdigit() else r"(?=[-_0-9]|$)"
+            m = re.search(rf"(^|[-_]){re.escape(prefix)}{after}", key)
+            if m:
+                rest = key[:m.start(0) + len(m.group(1))] + key[m.end(0):]
+                nums = re.findall(r"\d+", rest)
+                if teacher_by_user:
+                    kind = "teacher"
+                return prefix, label, kind, (int(nums[-1]) if nums else None)
     return "OTHER", OTHER, "other", None
 
 

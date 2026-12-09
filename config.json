@@ -17,10 +17,22 @@
   },
   "utcOffsetHours": 8,
   "historyDays": 14,
-  "_carts說明": "依 Jamf「使用者名稱」或「裝置名稱」裡的代號分車。prefix 要出現在名稱開頭或前後有 - _，例如 STU3-12、SMES-STU3-12；最後一段數字會當成車上的格號。kind：student 會列入待檢查與推播，teacher 只顯示。",
+  "_carts說明": "依 Jamf「使用者名稱」或「裝置名稱」裡的代號分車。prefix 要出現在名稱開頭或前後有 - _，例如 STU3-12、NHPS-E2-05、NHPS-H01、iPad001-109wr；拿掉代號後的最後一段數字當成格號；長的代號先比對（E2 先於 E）。車名目前先用代號，之後改成真正的車名。kind：student 會列入待檢查與推播，teacher 只顯示。",
   "carts": [
-    { "prefix": "STU3", "label": "3 年級車（範例，請依實際分車修改）", "kind": "student" }
+    { "prefix": "E2", "label": "E2 車", "kind": "student" },
+    { "prefix": "E3", "label": "E3 車", "kind": "student" },
+    { "prefix": "N2", "label": "N2 車", "kind": "student" },
+    { "prefix": "N3", "label": "N3 車", "kind": "student" },
+    { "prefix": "S2", "label": "S2 車（A）", "kind": "student" },
+    { "prefix": "S3", "label": "S3 車（B）", "kind": "student" },
+    { "prefix": "E", "label": "E 車", "kind": "student" },
+    { "prefix": "H", "label": "H 車", "kind": "student" },
+    { "prefix": "I", "label": "I 車", "kind": "student" },
+    { "prefix": "C", "label": "C 車", "kind": "student" },
+    { "prefix": "109WR", "label": "109wr 舊機", "kind": "student" }
   ],
+  "_teacherUserPrefix說明": "Jamf 使用者名稱以這個開頭的平板當成老師機（只顯示、不列入待檢查與推播）。留空就不套用。",
+  "teacherUserPrefix": "TEA-",
   "otherLabel": "其他",
   "_privacy說明": "網站公開時的保護。publishJamfUrl／publishUser 預設 false：不輸出 Jamf 網址與 Jamf 使用者欄位（詳情窗的「到 Jamf 排查」按鈕會隱藏）。allowedNamePattern：裝置名稱要完全符合這個格式才顯示，否則顯示成「未公開名稱#編號」；預設只允許英數字、- 和 _，中文、括號（可能是班級座號）、空白都會被遮罩。",
   "privacy": {
