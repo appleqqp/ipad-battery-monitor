@@ -73,7 +73,8 @@ jobs:
             echo '無法下載上一輪資料，停止更新以保護歷史紀錄。' >&2
             exit 1
           }
-          if [ "$status" = 404 ] && [ "$INITIALIZE_HISTORY" = true ]; then
+          # 首次架站：網站還沒有任何部署（Cloudflare 回 522）或沒有資料檔（404）時才建立空白紀錄
+          if { [ "$status" = 404 ] || [ "$status" = 522 ]; } && [ "$INITIALIZE_HISTORY" = true ]; then
             printf '%s\n' '{"generatedAt":"1970-01-01T00:00:00Z","devices":[],"alerted":{}}' > prev.json
             echo '首次架站：建立空白紀錄。'
           elif [ "$status" != 200 ]; then

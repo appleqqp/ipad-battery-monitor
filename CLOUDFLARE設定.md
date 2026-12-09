@@ -15,7 +15,7 @@ GitHub 上**不留任何校內資料**：上一輪的電量紀錄只放在上鎖
 1. 登入 https://dash.cloudflare.com 。
 2. 左邊 **Workers & Pages** → **Create** → **Pages** → **Upload assets**（直接上傳）。
 3. 專案名稱建議 `neixin-ipad-monitor`。名稱會變成網址 `https://neixin-ipad-monitor.pages.dev`，全世界不能重複，被用走就換一個。
-4. 上傳 `cloudflare-placeholder` 資料夾（裡面只有一張「建置中」頁面，沒有任何資料）→ **Deploy**。
+4. 按 **Create project** 就好，**不用上傳任何檔案**。第一次部署交給 GitHub 流程；勾「建立空白紀錄」跑第一次時，網站還沒部署（522）也能正常開始。
 
 ## 二、開啟 Zero Trust，設定 Access
 
