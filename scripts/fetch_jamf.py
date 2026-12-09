@@ -411,6 +411,8 @@ def main():
         # 預設不公開 Jamf 網址（config.json 的 privacy.publishJamfUrl 設 true 才輸出）
         "jamfUrl": (CFG.get("jamfConsoleUrl") or os.environ.get("JAMF_URL") or "").rstrip("/")
                    if PRIVACY["publishJamfUrl"] else "",
+        # 教育部使用率目標（%）；網頁的「教育部使用率」區塊用 contactAt／reportedAt 自己算，不另外放資料
+        "moeUsage": {"threshold": CFG.get("moeUsage", {}).get("threshold", 90)},
         "summary": summarize(devices),
         "devices": devices,
         "alerted": notify(devices, prev, now),

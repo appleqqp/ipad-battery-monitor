@@ -34,6 +34,8 @@
   "_teacherUserPrefix說明": "Jamf 使用者名稱以這個開頭的平板當成老師機（只顯示、不列入待檢查與推播）。留空就不套用。",
   "teacherUserPrefix": "TEA-",
   "otherLabel": "其他",
+  "_moeUsage說明": "教育部使用率的目標百分比（教育部 MDM「載具使用情形」：學期內至少連上管理系統一天的台數 ÷ 總台數）。網頁低於目標顯示紅色。",
+  "moeUsage": { "threshold": 90 },
   "_privacy說明": "網站公開時的保護。publishJamfUrl／publishUser 預設 false：不輸出 Jamf 網址與 Jamf 使用者欄位（詳情窗的「到 Jamf 排查」按鈕會隱藏）。allowedNamePattern：裝置名稱要完全符合這個格式才顯示，否則顯示成「未公開名稱#編號」；預設只允許英數字、- 和 _，中文、括號（可能是班級座號）、空白都會被遮罩。",
   "privacy": {
     "publishJamfUrl": false,

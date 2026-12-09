@@ -52,7 +52,7 @@ button { font: inherit; cursor: pointer; }
 main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2vw, 24px); }
 
 /* 統計方塊 */
-.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(10px, 1.4vw, 18px); }
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(10px, 1.4vw, 18px); }
 .tile {
   background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px;
   border-top: 5px solid var(--c, var(--brand)); text-align: left; border-left: 0; border-right: 0; border-bottom: 0;
@@ -388,3 +388,34 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .update-bar span { flex-basis: 100%; }
   .update-bar button { flex: 1; }
 }
+
+/* ── 教育部使用率 ───────────────────────────── */
+.periods { display: flex; gap: 6px; flex-wrap: wrap; }
+.period { display: inline-flex; flex-direction: column; align-items: center; min-width: 72px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: var(--fs-sm); cursor: pointer; }
+.period b { font-size: 1.05em; }
+.period[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
+.usage-sum { display: flex; gap: 18px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 14px; background: #fcfbf8; margin-bottom: 14px; }
+.usage-sum h3 { margin: 0 0 4px; font-size: var(--fs-md, 1.05rem); }
+.usage-sum p { margin: 2px 0; }
+.usage-ring { --size: 92px; flex: none; width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--line) 0); }
+.usage-ring span { width: calc(var(--size) - 18px); height: calc(var(--size) - 18px); border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; color: var(--c); }
+.usage-note { color: var(--muted); font-size: var(--fs-sm); }
+.usage-note.warn b { color: var(--crit); }
+.usage-carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; align-items: start; }
+.usage-cart { border: 1px solid var(--line); border-radius: 12px; background: #fcfbf8; }
+.usage-cart summary { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; grid-template-areas: "name bar pct" "sub sub sub"; gap: 4px 10px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; }
+.usage-cart summary::-webkit-details-marker { display: none; }
+.uc-name::before { content: "▸ "; color: var(--muted); }
+.usage-cart[open] .uc-name::before { content: "▾ "; }
+.uc-name { grid-area: name; font-weight: 700; }
+.uc-bar { grid-area: bar; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.uc-bar i { display: block; height: 100%; width: calc(var(--p) * 1%); background: var(--c); }
+.uc-pct { grid-area: pct; color: var(--c); }
+.uc-sub { grid-area: sub; color: var(--muted); font-size: var(--fs-sm); }
+.uc-sub em { color: var(--crit); font-style: normal; font-weight: 700; }
+.usage-devs { display: grid; gap: 6px; padding: 0 14px 12px; }
+.usage-dev { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; text-align: left; padding: 6px 10px; border: 1px solid var(--line); border-left: 4px solid var(--crit); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+.usage-dev small { color: var(--muted); }
+.usage-ok { margin: 0; padding: 0 14px 12px; color: var(--muted); font-size: var(--fs-sm); }
+@media print { .usage-panel { display: none; } }

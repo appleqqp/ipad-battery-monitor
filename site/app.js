@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.11.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.12.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -18,7 +18,7 @@
   let data = null;
   let dataReadFailed = false;
   let done = load(DONE_KEY, {});
-  const pref = Object.assign({ showTeacher: false, hideDone: false }, load(PREF_KEY, {}));
+  const pref = Object.assign({ showTeacher: false, hideDone: false, usagePeriod: 'term' }, load(PREF_KEY, {}));
 
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 無痕模式 */ } }
@@ -145,8 +145,82 @@
       { n: lowAll, l: `全校低於 ${th.low}%`, sub: `含老師機・共 ${s.total} 台`, c: 'var(--low)', go: '#carts' },
       { n: s.stale, l: `${staleDays()} 天以上沒更新電量`, sub: `失聯 ${data.devices.filter(isOffline).length} 台・有連線 ${s.stale - data.devices.filter(isOffline).length} 台`, c: 'var(--stale)', go: '#staleList' },
     ];
+    const term = periods()[3], tu = usage(data.devices, term.start);
+    tiles.push({ n: pctText(tu), l: '本學期教育部使用率', sub: shortBy(tu) ? `目標 ${useTarget()}%・還差 ${shortBy(tu)} 台` : `已達目標 ${useTarget()}%`, c: useColor(tu), go: '#usage' });
     $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
     $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => document.querySelector(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
+  }
+
+  // ── 教育部使用率（教育部 MDM 網站「載具使用情形」；算法參考瓦特老師版） ──────────
+  // 教育部：一段期間裡有任何一天連上管理系統就算有用；學期（8/1–1/31、2/1–7/31）裡有用的台數 ÷ 總台數。
+  // 這裡用「最後連線」和「最後回報」比較新的那個，在期間開始（台灣時間 0 點）以後就算有用。
+  // 不要改成只看回報時間：教育部看的是連線，只看回報會少算很多台。
+  const DAY_MS = 86400000;
+  const TW_MS = 8 * 3600000; // 台灣時間 UTC+8
+  const useTarget = () => data.moeUsage?.threshold ?? 90;
+  // 期間從資料時間往回算（資料沒更新時，「今天」才不會算錯）
+  function periods() {
+    const now = Date.parse(data.generatedAt) || Date.now();
+    const t = new Date(now + TW_MS);
+    const y = t.getUTCFullYear(), m = t.getUTCMonth() + 1;
+    const day0 = Date.UTC(y, m - 1, t.getUTCDate()) - TW_MS;
+    const week0 = day0 - ((t.getUTCDay() + 6) % 7) * DAY_MS; // 週一起
+    const month0 = Date.UTC(y, m - 1, 1) - TW_MS;
+    const [ty, tm] = m >= 8 ? [y, 8] : m === 1 ? [y - 1, 8] : [y, 2];
+    const term0 = Date.UTC(ty, tm - 1, 1) - TW_MS;
+    const md = (ms) => { const x = new Date(ms + TW_MS); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+    return [
+      { key: 'today', label: '今天', start: day0, span: '今天' },
+      { key: 'week', label: '本週', start: week0, span: `這週（${md(week0)} 週一起）` },
+      { key: 'month', label: '本月', start: month0, span: `這個月（${md(month0)} 起）` },
+      { key: 'term', label: '本學期', start: term0, span: `這學期（${ty}/${tm}/1 起）`,
+        name: tm === 8 ? `${ty - 1911} 學年第 1 學期` : `${ty - 1912} 學年第 2 學期` },
+    ];
+  }
+  const curPeriod = () => { const ps = periods(); return ps.find((p) => p.key === pref.usagePeriod) || ps[3]; };
+  const lastSeen = (d) => Math.max(Date.parse(d.contactAt || '') || 0, Date.parse(d.reportedAt || '') || 0) || null;
+  function usage(devs, start) {
+    const unused = devs.filter((d) => (lastSeen(d) ?? -Infinity) < start)
+      .sort((a, b) => (lastSeen(a) || 0) - (lastSeen(b) || 0));
+    const n = devs.length, used = n - unused.length;
+    return { n, used, pct: n ? (used / n) * 100 : 0, unused };
+  }
+  const shortBy = (u) => Math.max(0, Math.ceil((u.n * useTarget()) / 100) - u.used); // 還差幾台才到目標
+  const pctText = (u) => `${Math.round(u.pct)}%`;
+  const useColor = (u) => (u.pct < useTarget() ? 'var(--crit)' : 'var(--ok)');
+  const periodName = (p) => (p.key === 'term' ? p.name : p.label);
+
+  function renderUsage() {
+    const ps = periods(), p = curPeriod();
+    $('#usageTarget').textContent = useTarget();
+    $('#usagePeriods').innerHTML = ps.map((x) => {
+      const u = usage(data.devices, x.start);
+      return `<button type="button" class="period" data-period="${x.key}" aria-pressed="${x.key === p.key}"><span>${x.label}</span><b style="color:${useColor(u)}">${pctText(u)}</b></button>`;
+    }).join('');
+    const all = usage(data.devices, p.start);
+    const need = shortBy(all);
+    $('#usageSummary').innerHTML = `<div class="usage-sum" style="--c:${useColor(all)};--p:${Math.min(100, all.pct)}">
+      <div class="usage-ring" aria-hidden="true"><span>${pctText(all)}</span></div>
+      <div><h3>全校使用率（${esc(periodName(p))}）</h3>
+        <p><b>${all.used}</b> / ${all.n} 台${p.span}有連上管理系統・目標 ${useTarget()}%</p>
+        <p class="usage-note ${need ? 'warn' : ''}">${need ? `還差 <b>${need}</b> 台才到目標。請把下面「還沒連上」的平板開機、連上學校 Wi-Fi，連上一次就算。` : `🎉 已達到目標 ${useTarget()}%`}</p></div></div>`;
+    const groups = new Map();
+    for (const d of data.devices) { if (!groups.has(d.cartLabel)) groups.set(d.cartLabel, []); groups.get(d.cartLabel).push(d); }
+    const order = data.carts || [];
+    const keys = [...groups.keys()].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+    const opened = new Set([...document.querySelectorAll('#usageCarts details[open]')].map((x) => x.dataset.k)); // 重畫時保留展開的車
+    $('#usageCarts').innerHTML = keys.map((k) => {
+      const u = usage(groups.get(k), p.start);
+      const items = u.unused.map((d) => {
+        const seen = lastSeen(d);
+        return `<button type="button" class="usage-dev" data-id="${esc(d.id)}"><b>${esc(where(d))}</b><small>${seen ? `最後連上 ${when(new Date(seen).toISOString())}（${ago(new Date(seen).toISOString())}）` : '從未連上'}</small></button>`;
+      }).join('');
+      return `<details class="usage-cart" data-k="${esc(k)}" ${opened.has(k) ? 'open' : ''} style="--c:${useColor(u)};--p:${Math.min(100, u.pct)}">
+        <summary><span class="uc-name">${esc(k)}</span><span class="uc-bar" aria-hidden="true"><i></i></span><b class="uc-pct">${pctText(u)}</b>
+          <span class="uc-sub">${u.used}/${u.n} 台${u.unused.length ? `・<em>${u.unused.length} 台還沒連上</em>` : '・全部有連上'}</span></summary>
+        ${u.unused.length ? `<div class="usage-devs">${items}</div>` : `<p class="usage-ok">這台車${p.span}每台都有連上過管理系統 👍</p>`}
+      </details>`;
+    }).join('');
   }
 
   const staleDays = () => Math.round(data.thresholds.staleHours / 24);
@@ -323,8 +397,13 @@
   }
 
   function render() {
-    applyConfig(); renderStatus(); renderTiles(); renderTodo(); renderCarts(); renderStale();
+    applyConfig(); renderStatus(); renderTiles(); renderTodo(); renderUsage(); renderCarts(); renderStale();
   }
+
+  $('#usagePeriods').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-period]'); if (!b) return;
+    pref.usagePeriod = b.dataset.period; save(PREF_KEY, pref); renderUsage();
+  });
 
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-id]');
