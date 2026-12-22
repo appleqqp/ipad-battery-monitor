@@ -2,6 +2,8 @@
 
 > **內新國小版**：網站改放在 Cloudflare Pages，並用 Cloudflare Access 限定登入才看得到，設定方式見 [CLOUDFLARE設定.md](CLOUDFLARE設定.md)。下面是原作者阿凱老師的說明（部署到 GitHub Pages 的部分已不適用）。
 
+> **平板借用**（`/borrow/`）：老師填借用單，系統推薦電量最高的平板，電量相同時推薦最久沒借的。規則在 `site/borrow/rules.js`，後端在 `functions/borrow/api/`，紀錄存 Cloudflare D1（`wrangler.toml` 的 `ipad-borrow`）。管理者名單在資料庫的 `admins` 表，用 D1 Console 增減。本機測試：`npx wrangler pages dev --port 8776`，再執行 `node --test tests/*.test.*`。
+
 每 30 分鐘自動從 Jamf Pro 讀取全校 iPad 電量，找出可能「充電線沒插好或壞掉」的平板。不用每天登入 Jamf，打開網頁就知道今天要去檢查哪幾台。
 
 - 石門國小的正式網站：https://cagoooo.github.io/ipad-battery-monitor/

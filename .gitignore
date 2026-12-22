@@ -11,3 +11,6 @@ gas/.clasp.json
 gas/Secret.gs
 site/data.json
 promo/
+# 平板借用本機測試
+.wrangler/
+.dev.vars

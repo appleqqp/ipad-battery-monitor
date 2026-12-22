@@ -1,0 +1,14 @@
+# Cloudflare Pages 設定（監控站 + 平板借用）。這裡沒有密碼，下面的值都只是識別碼。
+name = "neixin-ipad-monitor"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[vars]
+ACCESS_TEAM = "delicate-resonance-b2aa.cloudflareaccess.com"
+# Access 應用程式的 AUD。之後替 /borrow 另開應用程式時，用逗號接在後面
+ACCESS_AUD = "19c385d6162ffcafce5c919aab8bd1928d9475f18a1069f0c01b1da7edf8176d"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ipad-borrow"
+database_id = "f2cf9c67-bbaf-4c29-a0f9-6f881d667603"

@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8775", "-d", "site"], "port": 8775 }
+    { "name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8775", "-d", "site"], "port": 8775 },
+    { "name": "borrow", "runtimeExecutable": "npx", "runtimeArgs": ["--yes", "wrangler@4", "pages", "dev", "--port", "8776"], "port": 8776 }
   ]
 }

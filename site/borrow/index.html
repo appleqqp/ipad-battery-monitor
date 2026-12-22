@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>平板借用｜內新國小資訊組</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div>
+      <h1>平板借用</h1>
+      <p id="who">內新國小資訊組</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="功能">
+      <button type="button" role="tab" id="tab-borrow" data-tab="borrow" aria-controls="p-borrow">借用</button>
+      <button type="button" role="tab" id="tab-loans" data-tab="loans" aria-controls="p-loans">歸還 <b id="loanCount">0</b></button>
+      <button type="button" role="tab" id="tab-manage" data-tab="manage" aria-controls="p-manage" hidden>平板管理</button>
+    </nav>
+  </div>
+</header>
+<p class="notice" id="notice" role="alert" hidden></p>
+
+<main class="wrap">
+  <section id="p-borrow" role="tabpanel" aria-labelledby="tab-borrow" class="borrow-grid">
+    <form id="form" class="panel" novalidate>
+      <h2>填寫借用</h2>
+      <label class="field"><span>借用教師</span><input id="teacher" autocomplete="name" maxlength="30"><em class="err" id="e-teacher"></em></label>
+      <label class="field"><span>班級或用途<small>（選填）</small></span><input id="use" maxlength="50" placeholder="例：三年二班 自然課"></label>
+      <div class="field-row">
+        <label class="field"><span>台數</span><input id="count" type="number" min="1" max="40" step="1" value="1" inputmode="numeric"><em class="err" id="e-count"></em></label>
+        <label class="field"><span>從哪台車借</span><select id="cart"></select></label>
+      </div>
+      <label class="field"><span>預計歸還</span><input id="due" type="datetime-local"><em class="err" id="e-due"></em></label>
+      <button class="btn btn-big" id="submit" type="submit" disabled>確認借用</button>
+    </form>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>推薦平板</h2><p class="hint" id="pickHint" aria-live="polite"></p></div>
+        <button type="button" class="btn-ghost" id="unskip" hidden>恢復原本的推薦</button>
+      </div>
+      <ol id="picks" class="picks"><li class="empty">讀取平板電量中…</li></ol>
+      <details class="why"><summary id="whySum"></summary><div id="whyBody"></div></details>
+    </div>
+  </section>
+
+  <section id="p-loans" role="tabpanel" aria-labelledby="tab-loans" class="panel" hidden>
+    <h2 id="loansTitle">我借的平板</h2>
+    <div id="loans" class="loans"></div>
+    <details class="why"><summary id="histSum"></summary><div id="history"></div></details>
+  </section>
+
+  <section id="p-manage" role="tabpanel" aria-labelledby="tab-manage" class="panel" hidden>
+    <div class="panel-head">
+      <div><h2>平板管理</h2><p class="hint" id="stats"></p></div>
+      <div class="controls">
+        <select id="fCart" aria-label="篩選車子"></select>
+        <select id="fState" aria-label="篩選狀態">
+          <option value="">全部狀態</option><option value="ok">可借</option><option value="loan">借出中</option>
+          <option value="disabled">不開放</option><option value="stale">電量過期</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>平板</th><th>電量</th><th>電量回報</th><th>上次借出</th><th>狀態</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="rules.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

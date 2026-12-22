@@ -13,7 +13,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["site/**", "scripts/**", "config.json", ".github/workflows/monitor.yml"]
+    paths: ["site/**", "functions/**", "wrangler.toml", "scripts/**", "config.json", ".github/workflows/monitor.yml"]
 
 permissions:
   contents: write   # 只用在「保持排程不被停用」的提交
@@ -56,6 +56,7 @@ jobs:
             return 1
           }
           check "${SITE_URL}data.json"
+          check "${SITE_URL}borrow/api/state"
           check "https://lock-check-${GITHUB_RUN_ID}.${CF_PAGES_PROJECT}.pages.dev/data.json"
 
       - uses: actions/setup-python@v5

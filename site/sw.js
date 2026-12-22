@@ -3,7 +3,7 @@
  * 策略：網頁與程式「網路優先、斷線才用快取」；data.json、version.json 一律直接上網拿，不快取。
  * 新版 Service Worker 裝好後先等待，使用者按「立即更新」才接手（避免畫面用到一半被換掉）。
  */
-const VERSION = '1.12.0';
+const VERSION = '1.13.0';
 const CACHE = `ipad-monitor-v${VERSION}`;
 const SHELL = [
   './',
@@ -36,6 +36,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 平板借用是另一個頁面，借用紀錄要即時，全部不經過這裡
+  if (url.pathname.startsWith('/borrow')) return;
   // 即時資料與版本檔：完全不經過快取
   if (/\/(data|version)\.json$/.test(url.pathname)) return;
   event.respondWith(
