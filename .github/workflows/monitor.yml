@@ -91,7 +91,8 @@ jobs:
           JAMF_CLIENT_ID: ${{ secrets.JAMF_CLIENT_ID }}
           JAMF_CLIENT_SECRET: ${{ secrets.JAMF_CLIENT_SECRET }}
           GCHAT_WEBHOOK: ${{ secrets.GCHAT_WEBHOOK }}
-          JAMF_SEND_UPDATE_INVENTORY: ${{ vars.JAMF_SEND_UPDATE_INVENTORY }}
+          # 預設每次都請平板回報最新電量（借用推薦需要）；要關掉就在 Variables 填 0
+          JAMF_SEND_UPDATE_INVENTORY: ${{ vars.JAMF_SEND_UPDATE_INVENTORY || '1' }}
           JAMF_UPDATE_INTERVAL_MIN: ${{ vars.JAMF_UPDATE_INTERVAL_MIN }}
         run: python scripts/fetch_jamf.py --prev prev.json --out site/data.json
 
